@@ -1,0 +1,290 @@
+
+<h2 class="sr-only">Predictive Maintenance API – interactive demo dashboard for Intelligent IoT Solutions A/S</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+.metric .label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.metric .val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.metric .val.danger { color: var(--color-text-danger); }
+.metric .val.success { color: var(--color-text-success); }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.row { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 100px; }
+.field label { font-size: 12px; color: var(--color-text-secondary); }
+select, input[type=number], input[type=text] { width: 100%; height: 34px; font-size: 13px; padding: 0 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); }
+button.primary { height: 34px; padding: 0 16px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; white-space: nowrap; }
+button.primary:hover { background: var(--color-background-secondary); }
+.response-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; font-size: 12px; font-family: var(--font-mono); color: var(--color-text-secondary); min-height: 48px; max-height: 160px; overflow-y: auto; word-break: break-all; line-height: 1.6; white-space: pre-wrap; }
+.event-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+.event-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 7px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); }
+.event-row.anomaly { border-color: var(--color-border-danger); background: var(--color-background-danger); }
+.badge { font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 100px; white-space: nowrap; }
+.badge.ok { background: var(--color-background-success); color: var(--color-text-success); }
+.badge.critical { background: var(--color-background-danger); color: var(--color-text-danger); }
+.badge.high { background: var(--color-background-warning); color: var(--color-text-warning); }
+.badge.medium { background: var(--color-background-info); color: var(--color-text-info); }
+.badge.low { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.mono { font-family: var(--font-mono); color: var(--color-text-secondary); font-size: 11px; }
+.flex-1 { flex: 1; }
+.note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 1rem; }
+.tab { font-size: 13px; padding: 5px 12px; border-radius: var(--border-radius-md); border: 0.5px solid transparent; cursor: pointer; color: var(--color-text-secondary); background: transparent; }
+.tab.active { border-color: var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-weight: 500; }
+.section { display: none; }
+.section.active { display: block; }
+.alarm-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; padding: 8px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 6px; }
+.alarm-row.ack { opacity: 0.5; }
+.ack-btn { font-size: 11px; padding: 2px 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; background: transparent; color: var(--color-text-secondary); white-space: nowrap; }
+.ack-btn:hover { background: var(--color-background-secondary); }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1rem 0; }
+</style>
+
+<div style="padding: 1rem 0 0;">
+
+<div style="display:flex; align-items:baseline; gap:10px; margin-bottom:1.25rem;">
+  <span style="font-size:15px; font-weight:500; color:var(--color-text-primary);">Predictive Maintenance API</span>
+  <span style="font-size:12px; color:var(--color-text-tertiary);">Intelligent IoT Solutions A/S – MVP demo</span>
+  <span id="live-dot" style="margin-left:auto; font-size:11px; color:var(--color-text-success);">● simulated</span>
+</div>
+
+<div class="grid4" id="metrics">
+  <div class="metric"><div class="label">Total events</div><div class="val" id="m-events">0</div></div>
+  <div class="metric"><div class="label">Anomalies detected</div><div class="val danger" id="m-anomalies">0</div></div>
+  <div class="metric"><div class="label">Open alarms</div><div class="val danger" id="m-open">0</div></div>
+  <div class="metric"><div class="label">Acknowledged</div><div class="val success" id="m-ack">0</div></div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('send')">Send reading</button>
+  <button class="tab" onclick="showTab('events')">Event log</button>
+  <button class="tab" onclick="showTab('alarms')">Alarms</button>
+  <button class="tab" onclick="showTab('thresholds')">Thresholds</button>
+</div>
+
+<div class="section active" id="tab-send">
+  <div class="card">
+    <div class="card-title">POST /sensors/reading</div>
+    <div class="row">
+      <div class="field">
+        <label>Device ID</label>
+        <input type="text" id="device_id" value="device-001" />
+      </div>
+      <div class="field">
+        <label>Sensor type</label>
+        <select id="sensor_type" onchange="applyPreset()">
+          <option value="temperature">temperature</option>
+          <option value="vibration">vibration</option>
+          <option value="pressure">pressure</option>
+          <option value="humidity">humidity</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Value</label>
+        <input type="number" id="sensor_value" value="45" step="0.1" />
+      </div>
+      <div class="field" style="max-width:80px;">
+        <label>Unit</label>
+        <input type="text" id="sensor_unit" value="celsius" />
+      </div>
+      <div class="field" style="max-width:120px; justify-content:flex-end;">
+        <label style="opacity:0;">send</label>
+        <button class="primary" onclick="sendReading()">Send ↗</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+      <span style="font-size:11px; color:var(--color-text-tertiary); align-self:center;">Presets:</span>
+      <button class="ack-btn" onclick="preset('temperature',45,'celsius')">Normal temp</button>
+      <button class="ack-btn" onclick="preset('temperature',99,'celsius')">🔴 Critical temp</button>
+      <button class="ack-btn" onclick="preset('vibration',2.1,'mm/s')">Normal vibration</button>
+      <button class="ack-btn" onclick="preset('vibration',8.5,'mm/s')">🔴 High vibration</button>
+      <button class="ack-btn" onclick="preset('pressure',4.0,'bar')">Normal pressure</button>
+      <button class="ack-btn" onclick="preset('pressure',0.1,'bar')">🔴 Low pressure</button>
+    </div>
+    <div class="card-title" style="margin-top:4px;">Response</div>
+    <div class="response-box" id="response-box">Press "Send" to simulate an API call...</div>
+  </div>
+</div>
+
+<div class="section" id="tab-events">
+  <div class="card">
+    <div class="card-title">GET /sensors/events – recent domain events</div>
+    <div class="event-list" id="event-list">
+      <div style="font-size:12px; color:var(--color-text-tertiary);">No events yet. Send a reading first.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="tab-alarms">
+  <div class="card">
+    <div class="card-title">GET /alarms – active alarms</div>
+    <div id="alarm-list">
+      <div style="font-size:12px; color:var(--color-text-tertiary);">No alarms yet.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="tab-thresholds">
+  <div class="card">
+    <div class="card-title">Threshold configuration (business rules)</div>
+    <table style="width:100%; font-size:13px; border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:0.5px solid var(--color-border-tertiary);">
+          <th style="text-align:left; padding:6px 8px; font-weight:500; color:var(--color-text-secondary);">Sensor type</th>
+          <th style="text-align:right; padding:6px 8px; font-weight:500; color:var(--color-text-secondary);">Min</th>
+          <th style="text-align:right; padding:6px 8px; font-weight:500; color:var(--color-text-secondary);">Max</th>
+          <th style="text-align:right; padding:6px 8px; font-weight:500; color:var(--color-text-secondary);">Unit</th>
+          <th style="text-align:right; padding:6px 8px; font-weight:500; color:var(--color-text-secondary);">Critical Δ</th>
+        </tr>
+      </thead>
+      <tbody id="threshold-body"></tbody>
+    </table>
+    <p class="note" style="margin-top:10px;">Values outside Min–Max trigger an AnomalyDetected event. Severity escalates as deviation increases.</p>
+  </div>
+</div>
+
+</div>
+
+<script>
+const THRESHOLDS = {
+  temperature: { min: 0,  max: 80,  unit: 'celsius', critDelta: 15 },
+  vibration:   { min: 0,  max: 4.5, unit: 'mm/s',    critDelta: 3  },
+  pressure:    { min: 0.8,max: 6.0, unit: 'bar',     critDelta: 2  },
+  humidity:    { min: 20, max: 85,  unit: '%',        critDelta: 20 },
+};
+
+let state = { events: [], alarms: [], nextEventId: 1, nextAlarmId: 1, totalAck: 0 };
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['send','events','alarms','thresholds'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function preset(type, val, unit) {
+  document.getElementById('sensor_type').value = type;
+  document.getElementById('sensor_value').value = val;
+  document.getElementById('sensor_unit').value = unit;
+}
+
+function applyPreset() {
+  const t = document.getElementById('sensor_type').value;
+  const cfg = THRESHOLDS[t];
+  if (cfg) document.getElementById('sensor_unit').value = cfg.unit;
+}
+
+function getSeverity(value, min, max, critDelta) {
+  const dev = value < min ? min - value : value - max;
+  if (dev >= critDelta) return 'CRITICAL';
+  if (dev >= critDelta * 0.5) return 'HIGH';
+  if (dev >= critDelta * 0.2) return 'MEDIUM';
+  return 'LOW';
+}
+
+function sendReading() {
+  const device_id = document.getElementById('device_id').value || 'device-001';
+  const sensor_type = document.getElementById('sensor_type').value;
+  const value = parseFloat(document.getElementById('sensor_value').value);
+  const unit = document.getElementById('sensor_unit').value;
+
+  if (isNaN(value)) { document.getElementById('response-box').textContent = 'Error: value must be a number'; return; }
+
+  const cfg = THRESHOLDS[sensor_type] || { min: 0, max: 100, critDelta: 30 };
+  const anomaly = value < cfg.min || value > cfg.max;
+  const now = new Date();
+  const ts = now.toISOString();
+  const event_id = state.nextEventId++;
+
+  let alarm_id = null;
+  let severity = null;
+  let message = null;
+
+  if (anomaly) {
+    severity = getSeverity(value, cfg.min, cfg.max, cfg.critDelta);
+    const dir = value > cfg.max ? 'above maximum' : 'below minimum';
+    const limit = value > cfg.max ? cfg.max : cfg.min;
+    message = `[${severity}] ${sensor_type} reading ${value} ${unit} is ${dir} threshold (${limit} ${unit}). Immediate inspection recommended.`;
+    alarm_id = state.nextAlarmId++;
+    state.alarms.push({ id: alarm_id, sensor_event_id: event_id, device_id, sensor_type, value, severity, message, acknowledged: false, timestamp: ts });
+  }
+
+  state.events.unshift({ event_id, device_id, sensor_type, value, unit, anomaly_detected: anomaly, severity, alarm_id, timestamp: ts });
+
+  const resp = { event_id, device_id, sensor_type, value, unit, anomaly_detected: anomaly, severity, message, alarm_id, timestamp: ts };
+  document.getElementById('response-box').textContent = JSON.stringify(resp, null, 2);
+
+  updateMetrics();
+  renderEvents();
+  renderAlarms();
+}
+
+function acknowledgeAlarm(id) {
+  const alarm = state.alarms.find(a => a.id === id);
+  if (alarm) { alarm.acknowledged = true; alarm.acknowledged_at = new Date().toISOString(); state.totalAck++; }
+  updateMetrics();
+  renderAlarms();
+}
+
+function updateMetrics() {
+  const openAlarms = state.alarms.filter(a => !a.acknowledged).length;
+  const anomalies = state.events.filter(e => e.anomaly_detected).length;
+  document.getElementById('m-events').textContent = state.events.length;
+  document.getElementById('m-anomalies').textContent = anomalies;
+  document.getElementById('m-open').textContent = openAlarms;
+  document.getElementById('m-ack').textContent = state.totalAck;
+}
+
+function renderEvents() {
+  const el = document.getElementById('event-list');
+  if (!state.events.length) { el.innerHTML = '<div style="font-size:12px;color:var(--color-text-tertiary);">No events yet.</div>'; return; }
+  el.innerHTML = state.events.slice(0, 30).map(e => `
+    <div class="event-row ${e.anomaly_detected ? 'anomaly' : ''}">
+      <span class="mono">${e.timestamp.slice(11,19)}</span>
+      <span class="flex-1" style="color:var(--color-text-primary);font-weight:500;">${e.device_id}</span>
+      <span style="color:var(--color-text-secondary);">${e.sensor_type}</span>
+      <span style="font-weight:500;color:var(--color-text-primary);">${e.value} ${e.unit || ''}</span>
+      ${e.anomaly_detected
+        ? `<span class="badge ${e.severity ? e.severity.toLowerCase() : 'ok'}">${e.severity || 'ANOMALY'}</span>`
+        : '<span class="badge ok">OK</span>'}
+    </div>`).join('');
+}
+
+function renderAlarms() {
+  const el = document.getElementById('alarm-list');
+  const active = state.alarms.filter(a => !a.acknowledged);
+  const acked = state.alarms.filter(a => a.acknowledged);
+  const all = [...active, ...acked];
+  if (!all.length) { el.innerHTML = '<div style="font-size:12px;color:var(--color-text-tertiary);">No alarms yet.</div>'; return; }
+  el.innerHTML = all.map(a => `
+    <div class="alarm-row ${a.acknowledged ? 'ack' : ''}">
+      <span class="badge ${a.severity.toLowerCase()}">${a.severity}</span>
+      <div style="flex:1;">
+        <div style="color:var(--color-text-primary);font-weight:500;font-size:12px;">${a.device_id} – ${a.sensor_type}</div>
+        <div style="color:var(--color-text-secondary);font-size:11px;margin-top:2px;">${a.message}</div>
+      </div>
+      <span class="mono">${a.timestamp.slice(11,19)}</span>
+      ${!a.acknowledged ? `<button class="ack-btn" onclick="acknowledgeAlarm(${a.id})">Acknowledge</button>` : '<span style="font-size:11px;color:var(--color-text-tertiary);">✓ acked</span>'}
+    </div>`).join('');
+}
+
+function renderThresholds() {
+  const tbody = document.getElementById('threshold-body');
+  tbody.innerHTML = Object.entries(THRESHOLDS).map(([type, cfg]) => `
+    <tr style="border-bottom:0.5px solid var(--color-border-tertiary);">
+      <td style="padding:7px 8px;font-weight:500;">${type}</td>
+      <td style="padding:7px 8px;text-align:right;font-family:var(--font-mono);font-size:12px;">${cfg.min}</td>
+      <td style="padding:7px 8px;text-align:right;font-family:var(--font-mono);font-size:12px;">${cfg.max}</td>
+      <td style="padding:7px 8px;text-align:right;color:var(--color-text-secondary);font-size:12px;">${cfg.unit}</td>
+      <td style="padding:7px 8px;text-align:right;font-family:var(--font-mono);font-size:12px;">${cfg.critDelta}</td>
+    </tr>`).join('');
+}
+
+renderThresholds();
+</script>
